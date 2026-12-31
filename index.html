@@ -781,7 +781,7 @@
             position: fixed;
             right: 20px;
             bottom: calc(env(safe-area-inset-bottom) + 20px);
-            z-index: 40;
+            z-index: 45;
             width: 56px;
             height: 56px;
             border-radius: 18px;
@@ -791,6 +791,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
         }
 
         /* ==========================================================================
@@ -2306,7 +2311,18 @@
         /* ==========================================================================
            Header, Toolbar & Settings Controls
            ========================================================================== */
-        document.getElementById('btn-fab').addEventListener('click', () => openEditor(null));
+        const btnFab = document.getElementById('btn-fab');
+        let lastFabTap = 0;
+        const handleFabOpen = (e) => {
+            if (e.type === 'touchend') e.preventDefault();
+            const now = Date.now();
+            if (now - lastFabTap < 350) return;
+            lastFabTap = now;
+            openEditor(null);
+        };
+        btnFab.addEventListener('touchend', handleFabOpen, { passive: false });
+        btnFab.addEventListener('click', handleFabOpen);
+
         document.getElementById('btn-settings').addEventListener('click', () => openModal('modal-settings'));
         document.getElementById('btn-dismiss-hint').addEventListener('click', () => {
             settings.hideSwipeHint = true;
