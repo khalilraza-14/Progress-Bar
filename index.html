@@ -1198,6 +1198,20 @@
                 <div id="fields-goal" style="display:flex; flex-direction:column; gap:14px;">
                     <div class="field-row">
                         <div class="field">
+                            <label for="edit-current">Current</label>
+                            <input type="number" step="any" min="0" id="edit-current" class="input tabular" value="0">
+                        </div>
+                        <div class="field">
+                            <label for="edit-target">Target</label>
+                            <input type="number" step="any" min="0.01" id="edit-target" class="input tabular" value="100">
+                        </div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="edit-unit">Unit (Optional)</label>
+                            <input type="text" id="edit-unit" class="input" placeholder="e.g. books, km">
+                        </div>
+                        <div class="field">
                             <label for="edit-steps">Step Buttons</label>
                             <input type="text" id="edit-steps" class="input tabular" value="1, 5, 10" placeholder="1, 5, 10">
                         </div>
@@ -1266,37 +1280,6 @@
                     </div>
                     <div style="font-size:12px; color:var(--text-secondary); line-height:1.4; padding:0 2px;">
                         Leave Goal Target empty for open-ended tracking with automatic milestones (7d, 30d, 100d, 365d, and yearly anniversaries).
-                    </div>
-                </div>
-
-                <!-- Date Countdown Fields -->
-                <div id="fields-date" style="display:none; flex-direction:column; gap:14px;">
-                    <div class="field-row">
-                        <div class="field">
-                            <label for="edit-start">Start Date</label>
-                            <input type="date" id="edit-start" class="input tabular">
-                        </div>
-                        <div class="field">
-                            <label for="edit-end">End Date</label>
-                            <input type="date" id="edit-end" class="input tabular">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Time Elapsed / Count-Up Fields (No End Date) -->
-                <div id="fields-elapsed" style="display:none; flex-direction:column; gap:14px;">
-                    <div class="field-row">
-                        <div class="field">
-                            <label for="edit-elapsed-date">Start Date</label>
-                            <input type="date" id="edit-elapsed-date" class="input tabular">
-                        </div>
-                        <div class="field">
-                            <label for="edit-elapsed-time">Start Time (Optional)</label>
-                            <input type="time" id="edit-elapsed-time" class="input tabular" value="00:00">
-                        </div>
-                    </div>
-                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.4; padding:0 2px;">
-                        No end date needed. Tracks live elapsed time and automatically celebrates milestones (7d, 30d, 100d, 365d, and yearly anniversaries).
                     </div>
                 </div>
 
