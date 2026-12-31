@@ -1198,23 +1198,74 @@
                 <div id="fields-goal" style="display:flex; flex-direction:column; gap:14px;">
                     <div class="field-row">
                         <div class="field">
-                            <label for="edit-current">Current</label>
-                            <input type="number" step="any" id="edit-current" class="input tabular" value="0">
-                        </div>
-                        <div class="field">
-                            <label for="edit-target">Target</label>
-                            <input type="number" step="any" id="edit-target" class="input tabular" value="100">
+                            <label for="edit-steps">Step Buttons</label>
+                            <input type="text" id="edit-steps" class="input tabular" value="1, 5, 10" placeholder="1, 5, 10">
                         </div>
                     </div>
                     <div class="field-row">
                         <div class="field">
-                            <label for="edit-unit">Unit Label</label>
-                            <input type="text" id="edit-unit" class="input" placeholder="pages, km, $, reps">
+                            <label for="edit-goal-date">Target Date (Optional)</label>
+                            <input type="date" id="edit-goal-date" class="input tabular">
                         </div>
                         <div class="field">
-                            <label for="edit-steps">Step Buttons</label>
-                            <input type="text" id="edit-steps" class="input tabular" value="1, 5, 10" placeholder="1, 5, 10">
+                            <label for="edit-goal-time">Target Time (Optional)</label>
+                            <input type="time" id="edit-goal-time" class="input tabular">
                         </div>
+                    </div>
+                </div>
+
+                <!-- Date Countdown Fields -->
+                <div id="fields-date" style="display:none; flex-direction:column; gap:14px;">
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="edit-start">Start Date</label>
+                            <input type="date" id="edit-start" class="input tabular">
+                        </div>
+                        <div class="field">
+                            <label for="edit-start-time">Start Time (Optional)</label>
+                            <input type="time" id="edit-start-time" class="input tabular" value="00:00">
+                        </div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="edit-end">End Date</label>
+                            <input type="date" id="edit-end" class="input tabular">
+                        </div>
+                        <div class="field">
+                            <label for="edit-end-time">End Time (Optional)</label>
+                            <input type="time" id="edit-end-time" class="input tabular" value="23:59">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Time Elapsed / Count-Up Fields (No End Date) -->
+                <div id="fields-elapsed" style="display:none; flex-direction:column; gap:14px;">
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="edit-elapsed-date">Start Date</label>
+                            <input type="date" id="edit-elapsed-date" class="input tabular">
+                        </div>
+                        <div class="field">
+                            <label for="edit-elapsed-time">Start Time (Optional)</label>
+                            <input type="time" id="edit-elapsed-time" class="input tabular" value="00:00">
+                        </div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="edit-elapsed-goal-val">Goal Target (Optional)</label>
+                            <input type="number" step="any" min="0" id="edit-elapsed-goal-val" class="input tabular" placeholder="e.g. 30">
+                        </div>
+                        <div class="field">
+                            <label for="edit-elapsed-goal-unit">Goal Unit</label>
+                            <select id="edit-elapsed-goal-unit" class="input">
+                                <option value="days">Days</option>
+                                <option value="hours">Hours</option>
+                                <option value="minutes">Minutes</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.4; padding:0 2px;">
+                        Leave Goal Target empty for open-ended tracking with automatic milestones (7d, 30d, 100d, 365d, and yearly anniversaries).
                     </div>
                 </div>
 
@@ -1558,28 +1609,86 @@
                     ? `${years}y ${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`
                     : `${totalDays}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s`;
 
-                const milestones = [1, 7, 14, 30, 60, 100, 180, 365];
-                let nextMilestoneDays = milestones.find(m => totalDays < m);
-                if (!nextMilestoneDays) {
-                    nextMilestoneDays = (Math.floor(totalDays / 365) + 1) * 365;
-                }
-                const prevMilestoneDays = nextMilestoneDays <= 365
-                    ? (milestones[milestones.indexOf(nextMilestoneDays) - 1] || 0)
-                    : nextMilestoneDays - 365;
+                const hasGoal = bar.goalValue && Number(bar.goalValue) > 0;
+                let pct = 0;
+                let milestoneText = '';
+                let badgeRight = `${totalDays}d`;
+                let isDone = false;
 
-                const spanDays = Math.max(1, nextMilestoneDays - prevMilestoneDays);
-                const pct = Math.min(100, Math.max(0, ((elapsedMs / 86400000) - prevMilestoneDays) / spanDays * 100));
-                const milestoneLabel = nextMilestoneDays >= 365 && nextMilestoneDays % 365 === 0
-                    ? `${nextMilestoneDays / 365}y`
-                    : `${nextMilestoneDays} days`;
+                if (hasGoal) {
+                    const goalNum = Number(bar.goalValue);
+                    const unit = bar.goalUnit || 'days';
+                    const unitMs = unit === 'minutes' ? 60000 : unit === 'hours' ? 3600000 : 86400000;
+                    const targetMs = goalNum * unitMs;
+                    pct = Math.min(100, Math.max(0, (elapsedMs / targetMs) * 100));
+                    isDone = elapsedMs >= targetMs;
+                    const currentInUnit = (elapsedMs / unitMs);
+                    const displayCurr = currentInUnit >= 100 ? Math.floor(currentInUnit) : currentInUnit.toFixed(1);
+                    milestoneText = isDone
+                        ? `Goal reached! (${goalNum} ${unit})`
+                        : `Goal: ${displayCurr} / ${goalNum} ${unit}`;
+                    badgeRight = `${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1)}%`;
+                } else {
+                    const milestones = [1, 7, 14, 30, 60, 100, 180, 365];
+                    let nextMilestoneDays = milestones.find(m => totalDays < m);
+                    if (!nextMilestoneDays) {
+                        nextMilestoneDays = (Math.floor(totalDays / 365) + 1) * 365;
+                    }
+                    const prevMilestoneDays = nextMilestoneDays <= 365
+                        ? (milestones[milestones.indexOf(nextMilestoneDays) - 1] || 0)
+                        : nextMilestoneDays - 365;
+
+                    const spanDays = Math.max(1, nextMilestoneDays - prevMilestoneDays);
+                    pct = Math.min(100, Math.max(0, ((elapsedMs / 86400000) - prevMilestoneDays) / spanDays * 100));
+                    const milestoneLabel = nextMilestoneDays >= 365 && nextMilestoneDays % 365 === 0
+                        ? `${nextMilestoneDays / 365}y`
+                        : `${nextMilestoneDays} days`;
+                    milestoneText = `Next milestone: ${milestoneLabel}`;
+                }
 
                 return {
                     pct,
                     subtitle: `${elapsedLabel} elapsed`,
-                    milestoneText: `Next milestone: ${milestoneLabel}`,
-                    badgeRight: `${totalDays}d`,
-                    isDone: false,
+                    milestoneText,
+                    badgeRight,
+                    isDone,
                     sortDue: startMs
+                };
+            }
+            if (bar.type === 'date') {
+                const startTime = bar.startTime || '00:00';
+                const endTime = bar.endTime || '23:59';
+                const start = new Date(`${bar.startDate}T${startTime}:00`).getTime();
+                const end = new Date(`${bar.endDate}T${endTime}:59`).getTime();
+                const now = Date.now();
+                const total = Math.max(1, end - start);
+                const elapsed = Math.min(Math.max(0, now - start), total);
+                const pct = (elapsed / total) * 100;
+                const rem = Math.max(0, end - now);
+
+                const days = Math.floor(rem / 86400000);
+                const hrs = Math.floor((rem % 86400000) / 3600000);
+                const mins = Math.floor((rem % 3600000) / 60000);
+                const secs = Math.floor((rem % 60000) / 1000);
+
+                const pad = n => String(n).padStart(2, '0');
+                const subtitle = rem === 0
+                    ? 'Completed'
+                    : `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(secs)}s left`;
+                return { pct, subtitle, isDone: rem === 0, sortDue: end };
+            } else {
+                const target = Math.max(0.0001, Number(bar.target) || 100);
+                const current = Math.max(0, Number(bar.current) || 0);
+                const pct = Math.min(100, (current / target) * 100);
+                const unit = bar.unit ? ` ${bar.unit}` : '';
+                const deadlineStr = bar.targetDate
+                    ? ` &bull; Due ${bar.targetDate}${bar.targetTime ? ' ' + bar.targetTime : ''}`
+                    : '';
+                return {
+                    pct,
+                    subtitle: `${current.toLocaleString()} / ${Number(bar.target).toLocaleString()}${unit}${bar.targetDate ? ' · Due ' + bar.targetDate + (bar.targetTime ? ' ' + bar.targetTime : '') : ''}`,
+                    isDone: current >= target,
+                    sortDue: bar.targetDate ? new Date(`${bar.targetDate}T${bar.targetTime || '23:59'}:00`).getTime() : Infinity
                 };
             }
             if (bar.type === 'date') {
@@ -1754,8 +1863,8 @@
                         </div>
                         ` : `
                         <div class="date-range tabular">
-                            <span>Start: ${bar.startDate}</span>
-                            <span>End: ${bar.endDate}</span>
+                            <span>Start: ${bar.startDate} ${bar.startTime || '00:00'}</span>
+                            <span>End: ${bar.endDate} ${bar.endTime || '23:59'}</span>
                         </div>
                         `}
 
@@ -2108,10 +2217,16 @@
                 document.getElementById('edit-target').value = '100';
                 document.getElementById('edit-unit').value = '';
                 document.getElementById('edit-steps').value = '1, 5, 10';
+                document.getElementById('edit-goal-date').value = '';
+                document.getElementById('edit-goal-time').value = '';
                 document.getElementById('edit-start').value = today;
+                document.getElementById('edit-start-time').value = '00:00';
                 document.getElementById('edit-end').value = '2027-12-31';
+                document.getElementById('edit-end-time').value = '23:59';
                 document.getElementById('edit-elapsed-date').value = today;
                 document.getElementById('edit-elapsed-time').value = '00:00';
+                document.getElementById('edit-elapsed-goal-val').value = '';
+                document.getElementById('edit-elapsed-goal-unit').value = 'days';
                 editorColor = 'blue';
                 setEditorType('goal');
             } else {
@@ -2131,12 +2246,18 @@
                     document.getElementById('edit-target').value = bar.target;
                     document.getElementById('edit-unit').value = bar.unit || '';
                     document.getElementById('edit-steps').value = (bar.steps || [1, 5, 10]).join(', ');
+                    document.getElementById('edit-goal-date').value = bar.targetDate || '';
+                    document.getElementById('edit-goal-time').value = bar.targetTime || '';
                 } else if (bar.type === 'elapsed') {
                     document.getElementById('edit-elapsed-date').value = bar.startDate;
                     document.getElementById('edit-elapsed-time').value = bar.startTime || '00:00';
+                    document.getElementById('edit-elapsed-goal-val').value = bar.goalValue || '';
+                    document.getElementById('edit-elapsed-goal-unit').value = bar.goalUnit || 'days';
                 } else {
                     document.getElementById('edit-start').value = bar.startDate;
+                    document.getElementById('edit-start-time').value = bar.startTime || '00:00';
                     document.getElementById('edit-end').value = bar.endDate;
+                    document.getElementById('edit-end-time').value = bar.endTime || '23:59';
                 }
             }
             renderBarColorSwatches();
@@ -2165,6 +2286,8 @@
                 payload.current = Number(document.getElementById('edit-current').value) || 0;
                 payload.target = Math.max(0.01, Number(document.getElementById('edit-target').value) || 100);
                 payload.unit = document.getElementById('edit-unit').value.trim();
+                payload.targetDate = document.getElementById('edit-goal-date').value || '';
+                payload.targetTime = document.getElementById('edit-goal-time').value || '';
                 const parsedSteps = document.getElementById('edit-steps').value
                     .split(',')
                     .map(s => Number(s.trim()))
@@ -2173,9 +2296,14 @@
             } else if (editorType === 'elapsed') {
                 payload.startDate = document.getElementById('edit-elapsed-date').value;
                 payload.startTime = document.getElementById('edit-elapsed-time').value || '00:00';
+                const gv = Number(document.getElementById('edit-elapsed-goal-val').value);
+                payload.goalValue = (!Number.isNaN(gv) && gv > 0) ? gv : null;
+                payload.goalUnit = document.getElementById('edit-elapsed-goal-unit').value || 'days';
             } else {
                 payload.startDate = document.getElementById('edit-start').value;
+                payload.startTime = document.getElementById('edit-start-time').value || '00:00';
                 payload.endDate = document.getElementById('edit-end').value;
+                payload.endTime = document.getElementById('edit-end-time').value || '23:59';
             }
 
             if (existing) {
