@@ -2492,6 +2492,13 @@
         applyThemeAndAccent();
         renderAll();
         setInterval(tickCountdowns, 1000);
+
+        // Register Service Worker for 100% offline iPhone Home Screen launches
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
     </script>
 </body>
 </html>
